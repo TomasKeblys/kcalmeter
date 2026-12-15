@@ -1,10 +1,11 @@
-package lt.techin.kcalmeter.food;
+package lt.techin.kcalmeter.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import lt.techin.kcalmeter.model.Food;
 
 /**
  * Body for creating or updating a food. Has no id: the id comes from the URL on
@@ -20,13 +21,13 @@ public record FoodRequest(
 		/** Weight in grams. */
 		@NotNull @Positive Long weight) {
 
-	Food toEntity() {
+	public Food toEntity() {
 		Food food = new Food();
 		applyTo(food);
 		return food;
 	}
 
-	void applyTo(Food food) {
+	public void applyTo(Food food) {
 		food.setName(name);
 		food.setCalories(calories);
 		food.setWeight(weight);

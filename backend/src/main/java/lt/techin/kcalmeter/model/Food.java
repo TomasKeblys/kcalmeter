@@ -1,4 +1,4 @@
-package lt.techin.kcalmeter.food;
+package lt.techin.kcalmeter.model;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
