@@ -8,4 +8,4 @@ How to run:
 
 Standard port:8080
 
-A popup might show up in Intellij UI bootom right corner to load Maven dependencies, accept.
+A popup might show up in Intellij UI bottom right corner to load Maven dependencies, accept.
