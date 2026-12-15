@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class FoodControllerTests {
 
-	private static final String URL = "/api/user/food";
+	private static final String URL = "/api/foods";
 
 	@Autowired
 	private MockMvc mvc;
@@ -53,9 +53,11 @@ class FoodControllerTests {
 
 	@Test
 	void updatesFood() throws Exception {
-		mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"id\":" + id + ",\"name\":\"Pear\",\"calories\":57,\"weight\":120}"))
-			.andExpect(status().isOk());
+		mvc.perform(put(URL + "/" + id).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"Pear\",\"calories\":57,\"weight\":120}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.id").value(id))
+			.andExpect(jsonPath("$.name").value("Pear"));
 		assertThat(repository.findById(id).orElseThrow().getName()).isEqualTo("Pear");
 	}
 
@@ -74,12 +76,14 @@ class FoodControllerTests {
 	@ParameterizedTest
 	@ValueSource(strings = { "{}", "not json", "{\"name\":\"X\",\"calories\":\"abc\",\"weight\":1}",
 			"{\"name\":\"X\",\"calories\":\"5\",\"weight\":1}", "{\"name\":\"X\",\"calories\":1.5,\"weight\":1}",
-			"{\"name\":\"X\",\"calories\":-1,\"weight\":1}", "{\"name\":\"X\",\"calories\":1,\"weight\":1,\"foo\":1}" })
+			"{\"name\":\"X\",\"calories\":-1,\"weight\":1}", "{\"name\":\"X\",\"calories\":1,\"weight\":1,\"foo\":1}",
+			"{\"id\":1,\"name\":\"X\",\"calories\":1,\"weight\":1}" })
 	void rejectsInvalidData(String body) throws Exception {
 		mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isBadRequest());
-		mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON).content(body))
+		mvc.perform(put(URL + "/" + id).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isBadRequest());
+		assertThat(repository.findById(id).orElseThrow().getName()).isEqualTo("Apple");
 		assertThat(repository.count()).isEqualTo(1);
 	}
 
@@ -88,8 +92,8 @@ class FoodControllerTests {
 		mvc.perform(get(URL + "/999999")).andExpect(status().isNotFound());
 		mvc.perform(delete(URL + "/999999")).andExpect(status().isNotFound());
 		mvc.perform(get(URL + "/abc")).andExpect(status().isBadRequest());
-		mvc.perform(put(URL).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"id\":999999,\"name\":\"X\",\"calories\":1,\"weight\":1}"))
+		mvc.perform(put(URL + "/999999").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"X\",\"calories\":1,\"weight\":1}"))
 			.andExpect(status().isNotFound());
 		assertThat(repository.count()).isEqualTo(1);
 	}

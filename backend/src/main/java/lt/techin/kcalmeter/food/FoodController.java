@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/user/food")
+@RequestMapping("/api/foods")
 public class FoodController {
 
 	private final FoodRepository foodRepository;
@@ -26,29 +26,26 @@ public class FoodController {
 	}
 
 	@GetMapping
-	public List<Food> getAll() {
-		return foodRepository.findAll();
+	public List<FoodResponse> getAll() {
+		return foodRepository.findAll().stream().map(FoodResponse::from).toList();
 	}
 
 	@GetMapping("/{id}")
-	public Food getOne(@PathVariable Long id) {
-		return findOrThrow(id);
+	public FoodResponse getOne(@PathVariable Long id) {
+		return FoodResponse.from(findOrThrow(id));
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public Food create(@Valid @RequestBody Food food) {
-		food.setId(null); // the database generates the id
-		return foodRepository.save(food);
+	public FoodResponse create(@Valid @RequestBody FoodRequest request) {
+		return FoodResponse.from(foodRepository.save(request.toEntity()));
 	}
 
-	@PutMapping
-	public Food update(@Valid @RequestBody Food food) {
-		if (food.getId() == null) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "id is required");
-		}
-		findOrThrow(food.getId());
-		return foodRepository.save(food);
+	@PutMapping("/{id}")
+	public FoodResponse update(@PathVariable Long id, @Valid @RequestBody FoodRequest request) {
+		Food food = findOrThrow(id);
+		request.applyTo(food);
+		return FoodResponse.from(foodRepository.save(food));
 	}
 
 	@DeleteMapping("/{id}")
