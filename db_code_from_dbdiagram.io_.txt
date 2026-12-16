@@ -1,0 +1,38 @@
+Table food_products {
+  id integer [primary key]
+  name varchar
+  suggested_weight int
+  suggested_calories int 
+  weight_to_calories_ratio float
+  created_at date
+}
+
+Table users {
+  id integer [primary key]
+  email varchar
+  password varchar
+  role enum
+  created_at timestamp
+}
+
+Table users_foods {
+  user_id integer [primary key]
+  food_id integer [primary key]
+  created_at date [primary key]
+  weight integer
+  calories integer
+  user_weight_to_calories_ratio float
+
+}
+
+
+Table suggested_foods_guest {
+  id integer [primary key]
+  name varchar
+  calories integer
+  weight integer
+}
+
+Ref user_foods: users.id <? users_foods.user_id
+Ref user_foods: food_products.id <? users_foods.food_id
+
