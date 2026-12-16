@@ -3,6 +3,8 @@ package lt.techin.kcalmeter.service;
 import jakarta.transaction.Transactional;
 import lt.techin.kcalmeter.dto.FoodRequest;
 import lt.techin.kcalmeter.dto.FoodResponse;
+import lt.techin.kcalmeter.exceptions.FoodConflictException;
+import lt.techin.kcalmeter.exceptions.FoodNotFoundException;
 import lt.techin.kcalmeter.model.Food;
 import lt.techin.kcalmeter.repository.FoodRepository;
 import org.springframework.http.HttpStatus;
@@ -50,6 +52,6 @@ public class FoodService {
 
     private Food findOrThrow(Long id) {
         return foodRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Food not found"));
+                .orElseThrow(() -> new FoodNotFoundException("Looks like food doesn't exist :("));
     }
 }
