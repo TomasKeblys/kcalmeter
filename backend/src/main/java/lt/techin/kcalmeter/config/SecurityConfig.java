@@ -15,8 +15,9 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 		return http.csrf(AbstractHttpConfigurer::disable)
-			.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-			.build();
+				.headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))   // new: lets the H2 console's frames load
+				.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+				.build();
 	}
 
 	@Bean
