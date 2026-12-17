@@ -1,0 +1,10 @@
+{
+  "description": "Track calorie intake, browse food portions and calorie estimates, and monitor weekly and monthly goals with easy sign-in and account creation.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
