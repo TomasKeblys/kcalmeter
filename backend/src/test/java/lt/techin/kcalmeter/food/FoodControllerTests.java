@@ -8,8 +8,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+
 import lt.techin.kcalmeter.model.Food;
 import lt.techin.kcalmeter.repository.FoodRepository;
+import lt.techin.kcalmeter.repository.UserFoodRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -32,41 +35,53 @@ class FoodControllerTests {
 	@Autowired
 	private FoodRepository repository;
 
+	@Autowired
+	private UserFoodRepository userFoodRepository;
+
 	private Long id;
 
 	@BeforeEach
 	void setUp() {
+		userFoodRepository.deleteAll(); // rows here point to foods, so they go first
 		repository.deleteAll();
 		Food apple = new Food();
 		apple.setName("Apple");
-		apple.setCalories(52L);
-		apple.setWeight(100L);
+		apple.setSuggestedWeight(100);
+		apple.setSuggestedCalories(52);
 		id = repository.save(apple).getId();
 	}
 
 	@Test
-	void createsFood() throws Exception {
+	void createsFoodAndCalculatesRatio() throws Exception {
 		mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"name\":\"Bread\",\"calories\":265,\"weight\":100}"))
+			.content("{\"name\":\"Bread\",\"suggestedWeight\":50,\"suggestedCalories\":130}"))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.id").isNumber());
+			.andExpect(jsonPath("$.id").isNumber())
+			.andExpect(jsonPath("$.suggestedWeight").value(50))
+			.andExpect(jsonPath("$.suggestedCalories").value(130))
+			.andExpect(jsonPath("$.weightToCaloriesRatio").value(2.6))
+			.andExpect(jsonPath("$.createdAt").value(LocalDate.now().toString()));
 		assertThat(repository.count()).isEqualTo(2);
 	}
 
 	@Test
-	void updatesFood() throws Exception {
+	void updatesFoodAndRecalculatesRatio() throws Exception {
 		mvc.perform(put(URL + "/" + id).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"name\":\"Pear\",\"calories\":57,\"weight\":120}"))
+			.content("{\"name\":\"Pear\",\"suggestedWeight\":200,\"suggestedCalories\":114}"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.id").value(id))
-			.andExpect(jsonPath("$.name").value("Pear"));
+			.andExpect(jsonPath("$.name").value("Pear"))
+			.andExpect(jsonPath("$.weightToCaloriesRatio").value(0.57));
 		assertThat(repository.findById(id).orElseThrow().getName()).isEqualTo("Pear");
 	}
 
 	@Test
 	void getsFood() throws Exception {
 		mvc.perform(get(URL)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-		mvc.perform(get(URL + "/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Apple"));
+		mvc.perform(get(URL + "/" + id))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.name").value("Apple"))
+			.andExpect(jsonPath("$.weightToCaloriesRatio").value(0.52));
 	}
 
 	@Test
@@ -76,10 +91,16 @@ class FoodControllerTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "{}", "not json", "{\"name\":\"X\",\"calories\":\"abc\",\"weight\":1}",
-			"{\"name\":\"X\",\"calories\":\"5\",\"weight\":1}", "{\"name\":\"X\",\"calories\":1.5,\"weight\":1}",
-			"{\"name\":\"X\",\"calories\":-1,\"weight\":1}", "{\"name\":\"X\",\"calories\":1,\"weight\":1,\"foo\":1}",
-			"{\"id\":1,\"name\":\"X\",\"calories\":1,\"weight\":1}" })
+	@ValueSource(strings = { "{}", "not json",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":\"abc\"}",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":\"5\"}",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1.5}",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":-1}",
+			"{\"name\":\"X\",\"suggestedWeight\":0,\"suggestedCalories\":10}",
+			"{\"name\":\"X\",\"suggestedWeight\":100}",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1,\"foo\":1}",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1,\"weightToCaloriesRatio\":9.9}",
+			"{\"id\":1,\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1}" })
 	void rejectsInvalidData(String body) throws Exception {
 		mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isBadRequest());
@@ -95,7 +116,7 @@ class FoodControllerTests {
 		mvc.perform(delete(URL + "/999999")).andExpect(status().isNotFound());
 		mvc.perform(get(URL + "/abc")).andExpect(status().isBadRequest());
 		mvc.perform(put(URL + "/999999").contentType(MediaType.APPLICATION_JSON)
-			.content("{\"name\":\"X\",\"calories\":1,\"weight\":1}"))
+			.content("{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1}"))
 			.andExpect(status().isNotFound());
 		assertThat(repository.count()).isEqualTo(1);
 	}
