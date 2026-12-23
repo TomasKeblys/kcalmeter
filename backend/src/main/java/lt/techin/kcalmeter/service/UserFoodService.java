@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import lt.techin.kcalmeter.dto.UserFoodRequest;
 import lt.techin.kcalmeter.dto.UserFoodResponse;
 import lt.techin.kcalmeter.exceptions.FoodNotFoundException;
+import lt.techin.kcalmeter.exceptions.UserFoodNotFoundException;
 import lt.techin.kcalmeter.exceptions.UserNotFoundException;
 import lt.techin.kcalmeter.model.Food;
 import lt.techin.kcalmeter.model.User;
@@ -45,6 +46,18 @@ public class UserFoodService {
 
 		UserFood userFood = new UserFood(user, food, LocalDate.now(), request.weight());
 		return UserFoodResponse.from(userFoodRepository.save(userFood));
+	}
+
+	/**
+	 * SCRUM-29: remove one item from the user's list. The row must belong to this
+	 * user, so one user can't delete another user's items by guessing an id.
+	 */
+	@Transactional
+	public void remove(Long userId, Long userFoodId) {
+		UserFood userFood = userFoodRepository.findByIdAndUserId(userFoodId, userId)
+			.orElseThrow(() -> new UserFoodNotFoundException("Food item not found in this user's list"));
+		userFood.getUser().getFoods().remove(userFood); // keep User.foods in sync
+		userFoodRepository.delete(userFood);
 	}
 
 }

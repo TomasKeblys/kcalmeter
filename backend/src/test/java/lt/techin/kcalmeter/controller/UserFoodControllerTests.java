@@ -1,6 +1,7 @@
 package lt.techin.kcalmeter.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,6 +10,7 @@ import java.time.LocalDate;
 
 import lt.techin.kcalmeter.model.Food;
 import lt.techin.kcalmeter.model.User;
+import lt.techin.kcalmeter.model.UserFood;
 import lt.techin.kcalmeter.repository.FoodRepository;
 import lt.techin.kcalmeter.repository.UserFoodRepository;
 import lt.techin.kcalmeter.repository.UserRepository;
@@ -111,6 +113,55 @@ class UserFoodControllerTests {
 		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isBadRequest());
 		assertThat(userFoodRepository.count()).isZero();
+	}
+
+	// ---------- SCRUM-29: remove a food item ----------
+
+	private Long addApple(Long forUserId, int weight) {
+		User user = userRepository.findById(forUserId).orElseThrow();
+		Food apple = foodRepository.findById(appleId).orElseThrow();
+		return userFoodRepository.save(new UserFood(user, apple, LocalDate.now(), weight)).getId();
+	}
+
+	@Test
+	void removesOneItemAndKeepsTheOthers() throws Exception {
+		Long breakfast = addApple(userId, 150);
+		Long lunch = addApple(userId, 100);
+
+		mvc.perform(delete(url(userId) + "/" + breakfast)).andExpect(status().isNoContent());
+
+		assertThat(userFoodRepository.findById(breakfast)).isEmpty();
+		assertThat(userFoodRepository.findById(lunch)).isPresent();
+		assertThat(foodRepository.findById(appleId)).isPresent(); // the food itself stays in the catalog
+		assertThat(userRepository.findById(userId)).isPresent();
+	}
+
+	@Test
+	void removesTheLastItem() throws Exception {
+		Long only = addApple(userId, 150);
+
+		mvc.perform(delete(url(userId) + "/" + only)).andExpect(status().isNoContent());
+
+		assertThat(userFoodRepository.findByUserIdAndCreatedAt(userId, LocalDate.now())).isEmpty();
+	}
+
+	@Test
+	void rejectsUnknownItem() throws Exception {
+		mvc.perform(delete(url(userId) + "/999999")).andExpect(status().isNotFound());
+		mvc.perform(delete(url(userId) + "/abc")).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void cannotRemoveAnotherUsersItem() throws Exception {
+		User other = new User();
+		other.setEmail("ona@example.com");
+		other.setPassword("hash");
+		Long otherId = userRepository.save(other).getId();
+		Long othersItem = addApple(otherId, 150);
+
+		mvc.perform(delete(url(userId) + "/" + othersItem)).andExpect(status().isNotFound());
+
+		assertThat(userFoodRepository.findById(othersItem)).isPresent();
 	}
 
 }

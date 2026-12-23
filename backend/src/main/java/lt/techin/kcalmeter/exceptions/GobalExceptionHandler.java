@@ -64,6 +64,11 @@ public class GobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(404).body(problem(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of()));
     }
 
+    @ExceptionHandler(UserFoodNotFoundException.class)
+    ResponseEntity<ProblemDetail> notFoundUserFood(RuntimeException ex, WebRequest request){
+        return ResponseEntity.status(404).body(problem(HttpStatus.NOT_FOUND, ex.getMessage(), request, List.of()));
+    }
+
     @ExceptionHandler(FoodConflictException.class)
     ResponseEntity<ProblemDetail> conflictFood(RuntimeException ex, WebRequest request){
         return ResponseEntity.status(409).body(problem(HttpStatus.CONFLICT, ex.getMessage(), request, List.of()));
