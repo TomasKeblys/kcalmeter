@@ -2,6 +2,7 @@ package lt.techin.kcalmeter.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -113,6 +114,60 @@ class UserFoodControllerTests {
 		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body))
 			.andExpect(status().isBadRequest());
 		assertThat(userFoodRepository.count()).isZero();
+	}
+
+	// ---------- SCRUM-27: display today's food list ----------
+
+	@Test
+	void listsTodaysItemsInOrderAdded() throws Exception {
+		addApple(userId, 150);
+		addApple(userId, 100);
+		addApple(userId, 50);
+
+		mvc.perform(get(url(userId)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(3))
+			.andExpect(jsonPath("$[0].foodName").value("Apple"))
+			.andExpect(jsonPath("$[0].weight").value(150))
+			.andExpect(jsonPath("$[0].calories").value(78))
+			.andExpect(jsonPath("$[2].weight").value(50));
+	}
+
+	@Test
+	void returnsEmptyListWhenNothingAddedToday() throws Exception {
+		mvc.perform(get(url(userId))).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+	}
+
+	@Test
+	void listsOnlyThisUsersItemsForTheDay() throws Exception {
+		addApple(userId, 150);
+
+		User other = new User();
+		other.setEmail("ona@example.com");
+		other.setPassword("hash");
+		Long otherId = userRepository.save(other).getId();
+		addApple(otherId, 200);
+
+		// an item from yesterday must not show up in today's list
+		User user = userRepository.findById(userId).orElseThrow();
+		Food apple = foodRepository.findById(appleId).orElseThrow();
+		userFoodRepository.save(new UserFood(user, apple, LocalDate.now().minusDays(1), 300));
+
+		mvc.perform(get(url(userId)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].weight").value(150));
+
+		mvc.perform(get(url(userId)).param("date", LocalDate.now().minusDays(1).toString()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].weight").value(300));
+	}
+
+	@Test
+	void listRejectsUnknownUserOrBadDate() throws Exception {
+		mvc.perform(get(url(999999L))).andExpect(status().isNotFound());
+		mvc.perform(get(url(userId)).param("date", "not-a-date")).andExpect(status().isBadRequest());
 	}
 
 	// ---------- SCRUM-29: remove a food item ----------

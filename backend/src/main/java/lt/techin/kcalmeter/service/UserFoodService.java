@@ -1,6 +1,7 @@
 package lt.techin.kcalmeter.service;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import lt.techin.kcalmeter.dto.UserFoodRequest;
 import lt.techin.kcalmeter.dto.UserFoodResponse;
@@ -46,6 +47,23 @@ public class UserFoodService {
 
 		UserFood userFood = new UserFood(user, food, LocalDate.now(), request.weight());
 		return UserFoodResponse.from(userFoodRepository.save(userFood));
+	}
+
+	/**
+	 * SCRUM-27: the user's list for one day (today if no date is given). An empty
+	 * list is a normal answer: the user just hasn't added anything yet.
+	 */
+	@Transactional(readOnly = true)
+	public List<UserFoodResponse> listForDay(Long userId, LocalDate date) {
+		// 404 for an unknown user, instead of an empty list that would hide the mistake
+		if (!userRepository.existsById(userId)) {
+			throw new UserNotFoundException("User not found");
+		}
+		LocalDate day = (date != null) ? date : LocalDate.now();
+		return userFoodRepository.findByUserIdAndCreatedAtOrderByIdAsc(userId, day)
+			.stream()
+			.map(UserFoodResponse::from)
+			.toList();
 	}
 
 	/**
