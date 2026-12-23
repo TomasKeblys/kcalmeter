@@ -1,0 +1,116 @@
+package lt.techin.kcalmeter.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDate;
+
+import lt.techin.kcalmeter.model.Food;
+import lt.techin.kcalmeter.model.User;
+import lt.techin.kcalmeter.repository.FoodRepository;
+import lt.techin.kcalmeter.repository.UserFoodRepository;
+import lt.techin.kcalmeter.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class UserFoodControllerTests {
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private UserRepository userRepository;
+
+	@Autowired
+	private FoodRepository foodRepository;
+
+	@Autowired
+	private UserFoodRepository userFoodRepository;
+
+	private Long userId;
+
+	private Long appleId;
+
+	@BeforeEach
+	void setUp() {
+		userFoodRepository.deleteAll();
+		userRepository.deleteAll();
+		foodRepository.deleteAll();
+
+		User user = new User();
+		user.setEmail("jonas@example.com");
+		user.setPassword("hash");
+		userId = userRepository.save(user).getId();
+
+		Food apple = new Food();
+		apple.setName("Apple");
+		apple.setSuggestedWeight(100);
+		apple.setSuggestedCalories(52);
+		appleId = foodRepository.save(apple).getId();
+	}
+
+	private String url(Long userId) {
+		return "/api/users/" + userId + "/foods";
+	}
+
+	private String body(Object foodId, Object weight) {
+		return "{\"foodId\":" + foodId + ",\"weight\":" + weight + "}";
+	}
+
+	// ---------- SCRUM-26: add a food item ----------
+
+	@Test
+	void addsFoodForTodayWithCalculatedCalories() throws Exception {
+		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body(appleId, 150)))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.id").isNumber())
+			.andExpect(jsonPath("$.foodId").value(appleId))
+			.andExpect(jsonPath("$.foodName").value("Apple"))
+			.andExpect(jsonPath("$.createdAt").value(LocalDate.now().toString()))
+			.andExpect(jsonPath("$.weight").value(150))
+			.andExpect(jsonPath("$.calories").value(78)); // 150 g x 0.52 kcal/g
+
+		assertThat(userFoodRepository.findByUserIdAndCreatedAt(userId, LocalDate.now())).hasSize(1);
+	}
+
+	@Test
+	void addsSameFoodTwiceOnSameDay() throws Exception {
+		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body(appleId, 150)))
+			.andExpect(status().isCreated());
+		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body(appleId, 100)))
+			.andExpect(status().isCreated());
+
+		assertThat(userFoodRepository.findByUserIdAndCreatedAt(userId, LocalDate.now())).hasSize(2);
+	}
+
+	@Test
+	void rejectsUnknownUserOrFood() throws Exception {
+		mvc.perform(post(url(999999L)).contentType(MediaType.APPLICATION_JSON).content(body(appleId, 150)))
+			.andExpect(status().isNotFound());
+		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body(999999, 150)))
+			.andExpect(status().isNotFound());
+		assertThat(userFoodRepository.count()).isZero();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "{}", "not json", "{\"foodId\":1}", "{\"weight\":100}", "{\"foodId\":1,\"weight\":0}",
+			"{\"foodId\":1,\"weight\":-5}", "{\"foodId\":1,\"weight\":1.5}", "{\"foodId\":1,\"weight\":\"100\"}",
+			"{\"foodId\":1,\"weight\":100,\"calories\":999}", "{\"foodId\":1,\"weight\":100,\"createdAt\":\"2020-01-01\"}" })
+	void rejectsInvalidData(String body) throws Exception {
+		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isBadRequest());
+		assertThat(userFoodRepository.count()).isZero();
+	}
+
+}
