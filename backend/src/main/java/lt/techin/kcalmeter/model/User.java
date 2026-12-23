@@ -39,6 +39,9 @@ public class User {
 	@Column(nullable = false, updatable = false)
 	private LocalDateTime createdAt;
 
+	/** SCRUM-25: kcal per day. Null until the user sets a goal. */
+	private Integer dailyCalorieGoal;
+
 	/** Everything this user has eaten (users_foods). Deleting the user deletes these too. */
 	@OneToMany(mappedBy = "user", cascade = CascadeType.REMOVE, orphanRemoval = true)
 	private List<UserFood> foods = new ArrayList<>();
@@ -82,6 +85,14 @@ public class User {
 
 	public LocalDateTime getCreatedAt() {
 		return createdAt;
+	}
+
+	public Integer getDailyCalorieGoal() {
+		return dailyCalorieGoal;
+	}
+
+	public void setDailyCalorieGoal(Integer dailyCalorieGoal) {
+		this.dailyCalorieGoal = dailyCalorieGoal;
 	}
 
 	public List<UserFood> getFoods() {

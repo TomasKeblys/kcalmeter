@@ -3,6 +3,8 @@ package lt.techin.kcalmeter.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import lt.techin.kcalmeter.dto.CalorieGoalRequest;
+import lt.techin.kcalmeter.dto.CalorieGoalResponse;
 import lt.techin.kcalmeter.dto.UserRequest;
 import lt.techin.kcalmeter.dto.UserResponse;
 import lt.techin.kcalmeter.service.UserService;
@@ -52,6 +54,18 @@ public class UserController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void delete(@PathVariable Long id) {
 		userService.delete(id);
+	}
+
+	/** SCRUM-25: the user's daily calorie goal. */
+	@GetMapping("/{id}/goal")
+	public CalorieGoalResponse getGoal(@PathVariable Long id) {
+		return userService.getGoal(id);
+	}
+
+	/** SCRUM-25: set or change the daily calorie goal. PUT, because it replaces one value. */
+	@PutMapping("/{id}/goal")
+	public CalorieGoalResponse setGoal(@PathVariable Long id, @Valid @RequestBody CalorieGoalRequest request) {
+		return userService.setGoal(id, request);
 	}
 
 }

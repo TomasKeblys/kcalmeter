@@ -2,6 +2,8 @@ package lt.techin.kcalmeter.service;
 
 import java.util.List;
 
+import lt.techin.kcalmeter.dto.CalorieGoalRequest;
+import lt.techin.kcalmeter.dto.CalorieGoalResponse;
 import lt.techin.kcalmeter.dto.UserRequest;
 import lt.techin.kcalmeter.dto.UserResponse;
 import lt.techin.kcalmeter.model.User;
@@ -59,6 +61,20 @@ public class UserService {
 	@Transactional
 	public void delete(Long id) {
 		userRepository.delete(findOrThrow(id));
+	}
+
+	/** SCRUM-25: read the goal (null if the user hasn't set one yet). */
+	@Transactional(readOnly = true)
+	public CalorieGoalResponse getGoal(Long id) {
+		return CalorieGoalResponse.from(findOrThrow(id));
+	}
+
+	/** SCRUM-25: set or change the goal. Validation already happened in the controller. */
+	@Transactional
+	public CalorieGoalResponse setGoal(Long id, CalorieGoalRequest request) {
+		User user = findOrThrow(id);
+		user.setDailyCalorieGoal(request.dailyCalorieGoal());
+		return CalorieGoalResponse.from(userRepository.save(user));
 	}
 
 	private User findOrThrow(Long id) {
