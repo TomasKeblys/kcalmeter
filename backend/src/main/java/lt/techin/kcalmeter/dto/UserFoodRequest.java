@@ -1,5 +1,6 @@
 package lt.techin.kcalmeter.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
@@ -12,7 +13,11 @@ public record UserFoodRequest(
 		/** Id of a food in food_products. */
 		@NotNull @Positive Long foodId,
 
-		/** Weight eaten, in grams. */
-		@NotNull @Positive Integer weight) {
+		/**
+		 * Weight eaten, in grams. SCRUM-28: at most 5 kg per entry. Without an upper
+		 * limit, a huge weight made weight x ratio overflow the int and save negative
+		 * calories without any error.
+		 */
+		@NotNull @Positive @Max(5000) Integer weight) {
 
 }

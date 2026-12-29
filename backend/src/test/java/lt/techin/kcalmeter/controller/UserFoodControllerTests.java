@@ -88,6 +88,14 @@ class UserFoodControllerTests {
 	}
 
 	@Test
+	void acceptsMaximumWeight() throws Exception {
+		// SCRUM-28: 5000 g is the largest allowed weight
+		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body(appleId, 5000)))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.calories").value(2600)); // 5000 g x 0.52 kcal/g
+	}
+
+	@Test
 	void addsSameFoodTwiceOnSameDay() throws Exception {
 		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body(appleId, 150)))
 			.andExpect(status().isCreated());
@@ -108,7 +116,8 @@ class UserFoodControllerTests {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "{}", "not json", "{\"foodId\":1}", "{\"weight\":100}", "{\"foodId\":1,\"weight\":0}",
-			"{\"foodId\":1,\"weight\":-5}", "{\"foodId\":1,\"weight\":1.5}", "{\"foodId\":1,\"weight\":\"100\"}",
+			"{\"foodId\":1,\"weight\":-5}",
+			"{\"foodId\":1,\"weight\":5001}", "{\"foodId\":1,\"weight\":2000000000}", // SCRUM-28: upper limit "{\"foodId\":1,\"weight\":1.5}", "{\"foodId\":1,\"weight\":\"100\"}",
 			"{\"foodId\":1,\"weight\":100,\"calories\":999}", "{\"foodId\":1,\"weight\":100,\"createdAt\":\"2020-01-01\"}" })
 	void rejectsInvalidData(String body) throws Exception {
 		mvc.perform(post(url(userId)).contentType(MediaType.APPLICATION_JSON).content(body))

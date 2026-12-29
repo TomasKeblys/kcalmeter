@@ -65,6 +65,15 @@ class FoodControllerTests {
 	}
 
 	@Test
+	void acceptsValuesAtTheLimits() throws Exception {
+		// SCRUM-28: the largest allowed values still pass
+		mvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"Big pot of soup\",\"suggestedWeight\":5000,\"suggestedCalories\":10000}"))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.weightToCaloriesRatio").value(2.0));
+	}
+
+	@Test
 	void updatesFoodAndRecalculatesRatio() throws Exception {
 		mvc.perform(put(URL + "/" + id).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"name\":\"Pear\",\"suggestedWeight\":200,\"suggestedCalories\":114}"))
@@ -97,6 +106,9 @@ class FoodControllerTests {
 			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1.5}",
 			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":-1}",
 			"{\"name\":\"X\",\"suggestedWeight\":0,\"suggestedCalories\":10}",
+			// SCRUM-28: upper limits
+			"{\"name\":\"X\",\"suggestedWeight\":5001,\"suggestedCalories\":10}",
+			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":10001}",
 			"{\"name\":\"X\",\"suggestedWeight\":100}",
 			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1,\"foo\":1}",
 			"{\"name\":\"X\",\"suggestedWeight\":100,\"suggestedCalories\":1,\"weightToCaloriesRatio\":9.9}",
